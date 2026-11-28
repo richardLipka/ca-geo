@@ -236,3 +236,44 @@ siege), the south-east block of the square (17 generated houses): the plate's ca
 0.9 px and shows the heights drawn × 3.6 against the plan; a fifth point at the corner on the square fixes the depth
 (the model's courtyard row then lands within ~10 px of the drawn street front – the plate shows the large block as two
 blocks with a lane). Roofs: 35 % from the plate, 20 % mirrored, the rest filled.
+
+### A block of houses from an isometric map (`isobuild.html`)
+
+A standalone, fully manual helper that does not depend on the town model or its georeference. The input is any image
+of an isometric / bird's-eye drawing (opened from a file, dropped on the page, or the Theatrum Europaeum 1618 plate:
+`isobuild.html?sample`); the work starts empty. The output is a textured 3D model of one block (glTF binary, one mesh
+per building, texture = the map cropped to the block) and a project JSON with the clicks (`isobuild-3`; older
+`isobuild-2` projects are converted on load). Work in progress is also kept in the browser per image, with undo (Ctrl+Z).
+
+1. **Block corners**: click the 3 visible ground corners of the block (the lowest is the front corner B, the others A
+   left and C right) and the top of a wall above one of them, which gives the starting eaves line. This fixes a
+   parallel camera: x along B→C, y along B→A, verticals image-vertical. Its scale is set by three values:
+   - the length of B–C in metres;
+   - a depth ratio for B–A;
+   - the height exaggeration of the drawing.
+2. **Outline and lines**: the drawn block is rarely a parallelogram.
+   - A click on the ground line (any edge, the hidden ones dashed) adds a kink; kinks and the corners, including the
+     hidden far corner D, can be dragged, and a double-click deletes a kink.
+   - The eaves line over the two visible walls gets its own vertices the same way. Building heights come from it.
+   - The block maps to the plan by a Coons patch of its four (bent) edges, so buildings follow the bent outline.
+3. **Building boundaries**: the block is tiled by cells (rectangles in the block's parameters).
+   - A click on a wall splits the cell under it across that wall, where the façades change; an orange preview shows
+     the cut.
+   - A click on a roof splits across the ridge, or as chosen.
+   - Ctrl+click cuts through the whole block, e.g. to separate back yards.
+   - "Inner courtyard" turns the selected cell (or the whole block) into 4 corner houses, 4 wings of a given depth
+     and a yard in the middle.
+   - Each boundary can be dragged by its diamond or removed by a double-click, independently of the others.
+   - A cell can be merged with a neighbour or marked as a yard (no building).
+4. **Roofs**: the buildings are visited one by one.
+   - Click 1–2 ridge ends. Ends near the gables make a gable roof, ends further in make a hip roof, and "no ridge"
+     makes a flat roof.
+   - R (or "turn the ridge") switches the ridge between across the street (gables to the street) and along it,
+     keeping its height. "Default roofs" gives the remaining buildings a gable along their longer side.
+   - The eaves come from the eaves line; dragging the point H gives a building its own height.
+
+Every vertex projects to the image, so visible faces take their texture straight from the map. Faces turned away from
+the viewer, or hidden behind another building (ray test along the viewing axis), take the image of their mirror
+counterpart: the opposite wall, slope or gable of the same building. Party walls against a neighbour are left out;
+only the part above a lower neighbour (its eaves or gable profile) stays. The geometry is in `src/isoblock.ts` (tested in `test/isoblock.test.ts`),
+the editor in `src/isobuild.ts`.
